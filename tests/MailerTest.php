@@ -221,6 +221,15 @@ describe('failures', function () {
         expect(Mailer::errors())->toContain('fake send failure');
     });
 
+    test('resetRequestState forgets errors from earlier sends', function () {
+        injectFakeMailer(false);
+
+        Mailer::send(baseMail());
+        Mailer::resetRequestState();
+
+        expect(Mailer::errors())->toBe([]);
+    });
+
     test('a throwing send results in false and message in errors', function () {
         $fake = injectFakeMailer();
         $fake->sendThrows = new \PHPMailer\PHPMailer\Exception('SMTP boom');

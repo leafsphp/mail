@@ -132,6 +132,8 @@ class Mailer
      */
     public static function send(Mail $mail)
     {
+        static::resetInWorker();
+
         if (!static::$mailer) {
             throw new \Exception('No mail server connection found. Call Mailer::connect() or mailer()->connect() before sending.');
         }
@@ -245,6 +247,38 @@ class Mailer
             }
 
             return false;
+        }
+    }
+
+    /**
+     * Whether the per-request reset has been registered with a worker
+     */
+    protected static $resetsInWorker = false;
+
+    /**
+     * Forget what belongs to the request that just ended.
+     * A worker keeps this class in memory, so the next visitor would see it.
+     */
+    public static function resetRequestState(): void
+    {
+        static::$errors = [];
+    }
+
+    /**
+     * In a worker, have Leaf call resetRequestState() before every request
+     */
+    protected static function resetInWorker(): void
+    {
+        if (static::$resetsInWorker) {
+            return;
+        }
+
+        static::$resetsInWorker = true;
+
+        if (\defined('LEAF_WORKER') && \LEAF_WORKER && \method_exists('Leaf\App', 'onWorkerRequest')) {
+            \Leaf\App::onWorkerRequest(function () {
+                static::resetRequestState();
+            });
         }
     }
 
